@@ -40,3 +40,12 @@ def test_password_required_and_checked(monkeypatch):
         assert c.get("/api/searches", headers=_basic("amir", "wrong")).status_code == 401
         assert c.get("/api/searches", headers=_basic("amir", "s3cret-Pass")).status_code == 200
         assert c.get("/healthz").status_code == 200
+
+
+def test_email_delivery_opt_out_even_with_smtp_credentials(monkeypatch):
+    with _client(monkeypatch, ENABLE_EMAIL_DELIVERY="false", SMTP_USER="synthetic",
+                 SMTP_PASSWORD="unused-fixture", ALERT_EMAIL_TO="nobody@example.invalid") as c:
+        status = c.get("/api/status").json()
+        assert status["active_providers"] == ["mock"]
+        assert status["email"] == {"enabled": False, "configured": False, "provider": "smtp", "to": None}
+        assert c.post("/api/test-email").status_code == 400
