@@ -52,17 +52,21 @@ function renderStatus() {
   const s = state.status;
   if (!s) return;
   const sched = s.scheduler;
-  $("#statusLine").textContent =
-    `ריצה מתוזמנת: ${sched.times.join(" ו-")} (${sched.timezone}) · הבאה: ${fmtDT(sched.next_run)} · היום: ${DAY_NAMES[s.today]}`;
+  $("#statusLine").textContent = sched.enabled
+    ? `ריצה מתוזמנת: ${sched.times.join(" ו-")} (${sched.timezone}) · הבאה: ${fmtDT(sched.next_run)} · היום: ${DAY_NAMES[s.today]}`
+    : `חיפושים ידניים בלבד · היום: ${DAY_NAMES[s.today]}`;
   const provs = s.providers.map((p) => `<span class="pill ${p.configured ? "ok" : "off"}">${esc(p.label)}</span>`).join("");
   const mail = s.email.configured
     ? `<span class="pill ok">מייל: <b>${esc(s.email.provider)}</b> → ${esc(s.email.to)}</span>`
-    : `<span class="pill off">מייל לא מוגדר (.env)</span>`;
+    : `<span class="pill off">${s.email.enabled ? "מייל לא מוגדר" : "שליחת מיילים כבויה"}</span>`;
+  const demoOnly = s.active_providers?.length === 1 && s.active_providers[0] === "mock";
+  const demo = demoOnly ? `<span class="pill"><b>מצב דמו: אין מחירים חיים</b></span>` : "";
   const days = s.default_good_days.map((d) => DAY_NAMES[d]).join(", ");
-  $("#systemPanel").innerHTML = `${provs}${mail}
+  $("#btnTestEmail").hidden = !s.email.configured;
+  $("#systemPanel").innerHTML = `${demo}${provs}${mail}
     <span class="pill">ימים טובים (ברירת מחדל): <b>${esc(days)}</b></span>
     <span class="pill">סף דיל: <b>${s.deal_threshold_pct}%</b> מתחת לממוצע · מטבע <b>${esc(s.currency)}</b></span>
-    ${sched.enabled ? "" : `<span class="pill off">מתזמן פנימי כבוי — השתמשו ב-cron</span>`}`;
+    ${sched.enabled ? "" : `<span class="pill off">בדיקות מתוזמנות כבויות</span>`}`;
   $("#defaultDaysHint").textContent = `(${days})`;
 }
 
@@ -101,7 +105,7 @@ function searchCard(s) {
       </div>
       <div class="actions">
         <button class="btn primary small" data-act="run" data-id="${s.id}">חפש אפשרויות עכשיו</button>
-        <button class="btn small" data-act="email" data-id="${s.id}">שלח תוצאות למייל</button>
+        ${state.status?.email.configured ? `<button class="btn small" data-act="email" data-id="${s.id}">שלח תוצאות למייל</button>` : ""}
         <button class="btn small" data-act="toggle" data-id="${s.id}">${s.active ? "השהה" : "הפעל"}</button>
         <button class="btn small" data-act="edit" data-id="${s.id}">ערוך</button>
         <button class="btn small danger" data-act="delete" data-id="${s.id}">מחק</button>
@@ -145,7 +149,7 @@ function offerHtml(o) {
     <div class="extra">
       <span>🧳 ${esc(o.baggage.note || "תנאי כבודה — בדקו באתר")}</span>
       ${o.bag_fee_estimate ? `<span>כולל ~${money(o.bag_fee_estimate, o.currency)} הערכת כבודה</span>` : ""}
-      <span>מקור: ${esc(o.provider)}</span>
+      <span>מקור: ${o.provider.split("+").includes("mock") ? "דמו · מחיר להמחשה" : esc(o.provider)}</span>
     </div>
     <div class="links">${links}</div>
   </div>`;
@@ -179,6 +183,7 @@ function resultsHtml(r, s) {
   const refInfo = ref ? `<div><b>ממוצע עונתי:</b> ${money(ref.amount_per_person, ref.currency)} לנוסע
       <div class="src">${esc(ref.sources.join(" · "))} · ודאות: ${{ low: "נמוכה", medium: "בינונית", high: "גבוהה" }[ref.confidence]}</div></div>` : "";
   const deals = r.offers.filter((o) => o.is_deal).length;
+  const hasDemo = r.offers.some((o) => o.provider.split("+").includes("mock"));
   const top = r.offers.slice(0, 8);
   const rest = r.offers.slice(8);
   return `
@@ -186,6 +191,7 @@ function resultsHtml(r, s) {
       ${basis}${r.budget_label ? refInfo : `<div class="src">${esc(ref?.sources.join(" · ") || "")}</div>`}
       <div><b>${r.offers.length}</b> אפשרויות · <b>${deals}</b> דילים · ${r.trigger === "manual" ? "הפעלה ידנית" : "ריצה מתוזמנת"} · ${fmtDT(r.finished_at)} ${r.emailed ? "· נשלח מייל ✉" : ""}</div>
     </div>
+    ${hasDemo ? `<p class="pill"><b>התוצאות כוללות נתוני דמו. המחירים להמחשה בלבד.</b></p>` : ""}
     ${r.provider_notes.length ? `<ul class="notes">${r.provider_notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
     <div class="offers">${top.map(offerHtml).join("") || `<div class="empty">לא נמצאו טיסות שעומדות בתנאים.</div>`}</div>
     ${rest.length ? `<details class="more"><summary>עוד ${rest.length} אפשרויות</summary><div class="offers" style="margin-top:8px">${rest.map(offerHtml).join("")}</div></details>` : ""}
