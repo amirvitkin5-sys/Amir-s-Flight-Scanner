@@ -51,5 +51,5 @@ def iso_duration_minutes(s: Optional[str]) -> Optional[int]:
 
 def raise_for(resp: httpx.Response, provider: str) -> None:
     if resp.status_code >= 400:
-        text = resp.text[:300].replace("\n", " ")
-        raise RuntimeError(f"{provider}: HTTP {resp.status_code} — {text}")
+        # Provider error bodies can contain request metadata. Keep the status only.
+        raise RuntimeError(f"{provider}: HTTP {resp.status_code}")

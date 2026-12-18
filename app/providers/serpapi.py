@@ -46,7 +46,7 @@ class SerpApiProvider(FlightProvider):
         raise_for(r, "SerpApi")
         data = r.json()
         if data.get("error"):
-            raise RuntimeError(f"SerpApi: {data['error']}")
+            raise RuntimeError("SerpApi: provider rejected the search; check the provider dashboard")
         return data
 
     def _parse(self, data: dict, opts: SearchOptions, kind: str, d: date, ret: date | None,
