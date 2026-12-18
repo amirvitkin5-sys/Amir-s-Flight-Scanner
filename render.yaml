@@ -7,7 +7,7 @@ services:
     plan: starter          # תמיד פועל (בתוכנית החינמית השרת נרדם והמתזמן לא ירוץ, והנתונים נמחקים)
     region: frankfurt      # הקרוב לישראל
     healthCheckPath: /healthz
-    autoDeploy: true       # כל push ל-main מעדכן את האתר
+    autoDeployTrigger: commit  # כל push ל-main מעדכן את האתר
     disk:
       name: data
       mountPath: /app/data # כאן נשמר מסד הנתונים (חיפושים, היסטוריה, התראות)
