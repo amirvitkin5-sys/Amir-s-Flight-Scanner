@@ -57,7 +57,15 @@ def parse_fx(raw: str) -> dict[str, float]:
 
 @dataclass
 class Settings:
-    app_base_url: str = field(default_factory=lambda: _env("APP_BASE_URL", "http://localhost:8000"))
+    app_base_url: str = field(default_factory=lambda: _env("APP_BASE_URL") or _env("RENDER_EXTERNAL_URL")
+                              or (f"https://{_env('RAILWAY_PUBLIC_DOMAIN')}" if _env("RAILWAY_PUBLIC_DOMAIN") else "")
+                              or "http://localhost:8000")
+    # הגנת סיסמה לאתר (HTTP Basic). חובה כשהאתר חשוף לאינטרנט.
+    app_username: str = field(default_factory=lambda: _env("APP_USERNAME", "admin"))
+    app_password: str = field(default_factory=lambda: _env("APP_PASSWORD"))
+    # בענן (Render/Railway) או כש-REQUIRE_PASSWORD=true — האתר לא ייפתח בלי APP_PASSWORD
+    require_password: bool = field(default_factory=lambda: _bool(
+        "REQUIRE_PASSWORD", bool(_env("RENDER") or _env("RAILWAY_ENVIRONMENT") or _env("FLY_APP_NAME"))))
     database_path: Path = field(default_factory=lambda: Path(_env("DATABASE_PATH", str(BASE_DIR / "data" / "flights.db"))))
     timezone: str = field(default_factory=lambda: _env("TIMEZONE", "Asia/Jerusalem"))
     currency: str = field(default_factory=lambda: _env("CURRENCY", "USD").upper())

@@ -1,0 +1,53 @@
+# Render Blueprint — פריסה בלחיצה: Render → New → Blueprint → בחירת הריפו הזה.
+# משתנים עם sync: false ייבקשו ממכם ערך בזמן היצירה (סיסמאות ומפתחות לא נשמרים בקוד).
+services:
+  - type: web
+    name: amir-flight-scanner
+    runtime: docker
+    plan: starter          # תמיד פועל (בתוכנית החינמית השרת נרדם והמתזמן לא ירוץ, והנתונים נמחקים)
+    region: frankfurt      # הקרוב לישראל
+    healthCheckPath: /healthz
+    autoDeploy: true       # כל push ל-main מעדכן את האתר
+    disk:
+      name: data
+      mountPath: /app/data # כאן נשמר מסד הנתונים (חיפושים, היסטוריה, התראות)
+      sizeGB: 1
+    envVars:
+      # --- סיסמת האתר (חובה) ---
+      - key: APP_USERNAME
+        value: amir
+      - key: APP_PASSWORD
+        sync: false
+      # --- כללי ---
+      - key: TIMEZONE
+        value: Asia/Jerusalem
+      - key: CURRENCY
+        value: USD
+      - key: SCHEDULE_TIMES
+        value: "08:30,18:30"
+      - key: DEFAULT_GOOD_DAYS
+        value: sun,tue,wed,fri
+      - key: ENABLE_INTERNAL_SCHEDULER
+        value: "true"
+      - key: FLIGHT_PROVIDERS
+        value: auto
+      # --- ספקי טיסות (השאירו ריק אם אין) ---
+      - key: SERPAPI_API_KEY
+        sync: false
+      - key: DUFFEL_ACCESS_TOKEN
+        sync: false
+      # --- מייל ---
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: ALERT_EMAIL_TO
+        sync: false

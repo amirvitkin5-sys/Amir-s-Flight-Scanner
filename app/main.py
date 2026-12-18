@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import db
+from .auth import PasswordMiddleware
 from .airports import AIRPORTS, CITY_GROUP_LABELS, CITY_GROUPS, allows_connections, expand_destination
 from .config import WEEKDAYS, get_settings
 from .emailer import render_deals_email, send_deals_email, send_test_email
@@ -38,6 +39,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="מעקב טיסות", lifespan=lifespan)
+app.add_middleware(PasswordMiddleware)
+
+
+@app.get("/healthz", include_in_schema=False)
+def healthz():
+    """בדיקת תקינות לשירות הענן (פתוח ללא סיסמה, לא חושף מידע)."""
+    return {"ok": True}
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

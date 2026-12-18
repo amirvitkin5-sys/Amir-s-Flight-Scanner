@@ -79,7 +79,8 @@ uvicorn app.main:app --port 8000
 | **Windows Task Scheduler** | מחשב Windows | `powershell -ExecutionPolicy Bypass -File deploy\windows-task.ps1` |
 | **systemd** | שרת Linux / Raspberry Pi | `deploy/flight-tracker.service` |
 | **Docker** | כל שרת | `docker compose up -d --build` |
-| **GitHub Actions** | בענן, בלי שרת | `.github/workflows/scheduled-check.yml` ו-Secrets בריפו. העריכה נעשית מקומית, כי אין אתר זמין בענן |
+| **שרת בענן (Render)** | אתר בקישור קבוע | ראו "העלאה לענן" למטה. המתזמן המובנה רץ בתוך השרת |
+| **GitHub Actions** | בדיקות בלבד, בלי אתר | `.github/workflows/scheduled-check.yml` (כבוי כברירת מחדל) ו-Secrets בריפו |
 
 הפקודה ש-cron מריץ היא `python -m app.cli run-scheduled`. המערכת זוכרת איזה חלון זמן כבר רץ, ולכן לא תהיה ריצה כפולה גם אם גם המתזמן הפנימי וגם cron פעילים.
 
@@ -93,6 +94,38 @@ python -m app.cli run-scheduled --force
 ```
 
 ---
+
+## העלאה לענן (קישור קבוע, גם מהטלפון)
+
+הקישור ל-GitHub מציג רק את הקוד. כדי לקבל אתר שנפתח בלחיצה, השרת צריך לרוץ אצל שירות אירוח.
+הפרויקט מוכן ל-**Render**: הקובץ `render.yaml` מגדיר שם את כל השירות.
+
+### Render (מומלץ)
+1. נרשמים ב-[render.com](https://render.com) עם חשבון GitHub ומאשרים ל-Render גישה לריפו `Amir-s-Flight-Scanner`.
+2. **New → Blueprint** ובוחרים את הריפו. Render יקרא את `render.yaml`.
+3. ממלאים את הערכים שהוא מבקש:
+   - `APP_PASSWORD` — **חובה**. סיסמה ארוכה לאתר. שם המשתמש הוא `amir`, ואפשר לשנות אותו ב-`APP_USERNAME`.
+   - `SMTP_USER`, `SMTP_PASSWORD` (App Password של Gmail), `EMAIL_FROM`, `ALERT_EMAIL_TO` — למיילים.
+   - `SERPAPI_API_KEY` — למחירים אמיתיים. בלי מפתח האתר רץ על נתוני דמו.
+4. **Apply**. אחרי כמה דקות תקבלו כתובת בסגנון `https://amir-flight-scanner.onrender.com`. פותחים אותה, מקלידים שם משתמש וסיסמה, ולוחצים **שלח מייל בדיקה**.
+
+**עלות:** השירות מוגדר על תוכנית **Starter** בתשלום (בערך $7 לחודש), עם דיסק של 1GB (בערך $0.25 לחודש). כדאי לבדוק את המחיר העדכני ב-[render.com/pricing](https://render.com/pricing).
+בתוכנית החינמית השרת נרדם אחרי 15 דקות בלי כניסות, ולכן הבדיקות של 08:30 ו-18:30 לא ירוצו. בנוסף, אי אפשר לחבר דיסק, ולכן החיפושים וההיסטוריה יימחקו.
+
+**עדכונים:** כל `push` ל-`main` מעדכן את האתר אוטומטית. הנתונים נשמרים בדיסק ולא נמחקים בעדכון.
+**שינוי הגדרות:** ב-Render, תחת **Environment** של השירות. השירות יופעל מחדש אוטומטית.
+
+### Railway (חלופה)
+**New Project → Deploy from GitHub repo**. Railway יבנה מה-`Dockerfile`. אחר כך:
+- מוסיפים **Volume** עם Mount path `/app/data`.
+- ב-**Variables** מגדירים את אותם משתנים כמו ב-`.env.example`, ובהם `APP_PASSWORD`.
+- ב-**Settings → Networking** לוחצים **Generate Domain**.
+
+לפי Railway, תוכנית Hobby עולה $5 לחודש וכוללת $5 של שימוש.
+
+> 🔒 **אבטחה:** כשהאתר רץ בענן בלי `APP_PASSWORD` הוא נעול ומציג הודעה במקום הממשק. החיבור מוצפן (HTTPS). הסיסמאות והמפתחות נשמרים רק בהגדרות של שירות הענן, ואף פעם לא בקוד. הריפו ציבורי.
+
+> ⏰ **תזמון בענן:** המתזמן המובנה רץ בתוך השרת, ולכן אין צורך ב-cron. ה-workflow של GitHub Actions כבוי כברירת מחדל (הפעלה ידנית בלבד), כדי שלא ירוץ במקביל.
 
 ## ספקי נתונים (APIs)
 
@@ -149,6 +182,7 @@ python -m app.cli run-scheduled --force
 Amir-s-Flight-Scanner/
 ├── app/
 │   ├── main.py            # FastAPI: API + הגשת הממשק
+│   ├── auth.py            # הגנת סיסמה לאתר
 │   ├── config.py          # טעינת .env
 │   ├── models.py          # מודלים: חיפוש, הצעה מנורמלת, ריצה
 │   ├── db.py              # SQLite: חיפושים, ריצות, היסטוריית מחירים, התראות שנשלחו
@@ -166,6 +200,7 @@ Amir-s-Flight-Scanner/
 ├── tests/                 # pytest
 ├── deploy/                # cron, systemd, Windows Task Scheduler
 ├── .github/workflows/     # בדיקה מתוזמנת ב-GitHub Actions (אופציונלי)
+├── render.yaml            # פריסה ל-Render (Blueprint)
 ├── Dockerfile, docker-compose.yml
 └── .env.example
 ```
@@ -182,4 +217,4 @@ Amir-s-Flight-Scanner/
 | `POST /api/test-email` | מייל בדיקה |
 | `GET /docs` | תיעוד אינטראקטיבי |
 
-> ⚠️ אין בממשק התחברות. הריצו אותו מקומית, או מאחורי סיסמה או VPN, אם הוא חשוף לאינטרנט.
+> 🔒 כשמגדירים `APP_PASSWORD`, כל האתר וה-API מוגנים בסיסמה (HTTP Basic). רק `/healthz` פתוח, והוא לא חושף מידע.
