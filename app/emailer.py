@@ -74,6 +74,8 @@ def render_deals_email(search: Search, summary: RunSummary, offers: list[Offer])
 
 async def send_email(to: str, subject: str, html: str, text: str) -> None:
     s = get_settings()
+    if not s.email_delivery_enabled:
+        raise RuntimeError("שליחת מיילים כבויה בהגדרות")
     recipients = [x.strip() for x in to.split(",") if x.strip()]
     if not recipients:
         raise RuntimeError("לא הוגדר נמען (ALERT_EMAIL_TO)")

@@ -19,12 +19,14 @@ from .airports import AIRPORTS, CITY_GROUP_LABELS, CITY_GROUPS, allows_connectio
 from .config import WEEKDAYS, get_settings
 from .emailer import render_deals_email, send_deals_email, send_test_email
 from .models import RunSummary, Search, SearchIn
-from .providers import provider_status
+from .providers import build_providers, provider_status
 from .runner import build_plan, is_good_day, run_all, run_search
 from .scheduler import next_run_time, scheduler
 from .seed import seed_if_needed
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+# Outbound request URLs may contain provider credentials. Do not log them.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
 
@@ -81,7 +83,9 @@ def status():
     tz = ZoneInfo(s.timezone)
     return {
         "providers": provider_status(s),
-        "email": {"configured": s.email_configured, "provider": s.email_provider, "to": s.alert_email_to},
+        "active_providers": [provider.name for provider in build_providers(s)],
+        "email": {"enabled": s.email_delivery_enabled, "configured": s.email_configured,
+                  "provider": s.email_provider, "to": s.alert_email_to if s.email_configured else None},
         "scheduler": {"enabled": s.scheduler_enabled, "times": s.schedule_times, "timezone": s.timezone,
                       "next_run": (scheduler.next_run or next_run_time()).isoformat(),
                       "last_run": db.get_meta("last_scheduled_run_at")},

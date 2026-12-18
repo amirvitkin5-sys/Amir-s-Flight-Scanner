@@ -96,6 +96,7 @@ class Settings:
     default_good_days: list[str] = field(default_factory=lambda: _list("DEFAULT_GOOD_DAYS", "sun,tue,wed,fri"))
 
     # מייל
+    email_delivery_enabled: bool = field(default_factory=lambda: _bool("ENABLE_EMAIL_DELIVERY", True))
     email_provider: str = field(default_factory=lambda: _env("EMAIL_PROVIDER", "smtp").lower())
     email_from: str = field(default_factory=lambda: _env("EMAIL_FROM"))
     alert_email_to: str = field(default_factory=lambda: _env("ALERT_EMAIL_TO"))
@@ -108,7 +109,7 @@ class Settings:
 
     @property
     def email_configured(self) -> bool:
-        if not self.alert_email_to:
+        if not self.email_delivery_enabled or not self.alert_email_to:
             return False
         if self.email_provider == "resend":
             return bool(self.resend_api_key and self.email_from)
