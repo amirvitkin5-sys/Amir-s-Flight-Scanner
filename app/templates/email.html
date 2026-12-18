@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ subject }}</title>
+<style>
+  @media only screen and (max-width: 620px) {
+    .container { width: 100% !important; }
+    .stack td.cell { display: block !important; width: 100% !important; box-sizing: border-box; }
+    .thead { display: none !important; }
+    .btn { display: block !important; margin: 6px 0 !important; text-align: center !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f2f4f7;font-family:Arial,Helvetica,sans-serif;color:#1d2939;direction:rtl;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f7;">
+<tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" class="container" width="640" cellpadding="0" cellspacing="0" style="width:640px;max-width:640px;background:#ffffff;border-radius:12px;overflow:hidden;">
+
+  <tr><td style="background:#0b3a5b;color:#ffffff;padding:22px 24px;text-align:right;">
+    <div style="font-size:13px;opacity:.8;">התראת טיסות · {{ search.name }}</div>
+    {% if best %}
+    <div style="font-size:26px;font-weight:bold;margin-top:6px;">{{ fmt_money(best.price_total, best.currency) }}
+      <span style="font-size:14px;font-weight:normal;">({{ fmt_money(best.price_per_person, best.currency) }} לנוסע)</span></div>
+    <div style="font-size:15px;margin-top:6px;color:#9be7b5;">{{ best.compare_label }}</div>
+    {% endif %}
+  </td></tr>
+
+  <tr><td style="padding:16px 24px 4px;font-size:14px;line-height:1.6;text-align:right;">
+    <b>מסלול:</b> {{ search.origin }} → {{ search.destinations | join(", ") }}
+    &nbsp;·&nbsp; <b>תאריכים:</b> {{ search.depart_date.strftime('%d/%m/%Y') }}{% if search.return_date %} – {{ search.return_date.strftime('%d/%m/%Y') }}{% endif %}
+    {% if search.flex_days %}(±{{ search.flex_days }} ימים){% endif %}
+    &nbsp;·&nbsp; <b>נוסעים:</b> {{ search.adults + search.children }}<br>
+    <b>בסיס ההשוואה:</b>
+    {% if summary.budget_label %}{{ summary.budget_label }}{% elif summary.reference %}
+      ממוצע עונתי {{ fmt_money(summary.reference.amount_per_person, summary.reference.currency) }} לנוסע
+      <span style="color:#667085;font-size:12px;">({{ summary.reference.sources | join(" · ") }})</span>{% endif %}
+  </td></tr>
+
+  <tr><td style="padding:8px 16px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;">
+      <tr class="thead" style="background:#eef2f6;color:#344054;">
+        <th width="44%" style="padding:8px;text-align:right;">מסלול ותאריכים</th>
+        <th width="16%" style="padding:8px;text-align:right;">חברה</th>
+        <th width="20%" style="padding:8px;text-align:right;">כבודה</th>
+        <th width="20%" style="padding:8px;text-align:left;">מחיר</th>
+      </tr>
+      {% for o in offers %}
+      <tr class="stack" style="border-top:1px solid #e4e7ec;{% if o.is_deal %}background:#f0fbf4;{% endif %}">
+        <td class="cell" style="padding:10px 8px;text-align:right;vertical-align:top;">
+          <div style="font-weight:bold;margin-bottom:3px;">#{{ loop.index }} · {{ KIND_HE.get(o.kind, o.kind) }}
+            {% for t in o.tags %}<span style="background:#e0eaff;color:#3538cd;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:normal;">{{ t }}</span> {% endfor %}
+            {% if o.is_deal %}<span style="background:#12b76a;color:#fff;border-radius:8px;padding:1px 6px;font-size:11px;">דיל</span>{% endif %}
+          </div>
+          {% for leg in o.legs %}<div style="margin-top:4px;">
+            <b dir="ltr" style="unicode-bidi:isolate;">{{ leg.origin }} → {{ leg.destination }}</b>
+            <span style="color:#475467;">{{ leg.date.strftime('%d/%m/%Y') }}{% if leg.depart_at %} <span dir="ltr" style="unicode-bidi:isolate;">{{ leg.depart_at.strftime('%H:%M') }}</span>{% endif %}</span><br>
+            <span style="font-size:12px;color:{% if leg.stops == 0 and leg.details_known %}#027a48{% else %}#b54708{% endif %};">{{ stops_text(leg) }}</span>
+          </div>{% endfor %}
+        </td>
+        <td class="cell" style="padding:10px 8px;text-align:right;vertical-align:top;">
+          {% for leg in o.legs %}{{ leg.airlines | join(", ") or "—" }}{% if not loop.last %} / {% endif %}{% endfor %}
+          {% if o.tickets > 1 %}<div style="color:#b54708;font-size:11px;">{{ o.tickets }} כרטיסים נפרדים</div>{% endif %}
+        </td>
+        <td class="cell" style="padding:10px 8px;text-align:right;vertical-align:top;font-size:12px;color:#475467;">
+          {{ o.baggage.note or "—" }}
+        </td>
+        <td class="cell" style="padding:10px 8px;text-align:left;vertical-align:top;white-space:nowrap;">
+          <div style="font-size:16px;font-weight:bold;">{{ fmt_money(o.price_total, o.currency) }}</div>
+          <div style="font-size:12px;color:#475467;">{{ fmt_money(o.price_per_person, o.currency) }} לנוסע</div>
+          {% if o.bag_fee_estimate %}<div style="font-size:11px;color:#b54708;">כולל ~{{ fmt_money(o.bag_fee_estimate, o.currency) }} כבודה</div>{% endif %}
+          <div style="font-size:12px;color:{% if o.diff_pct is not none and o.diff_pct <= 0 %}#027a48{% else %}#b42318{% endif %};">{{ o.compare_label }}</div>
+        </td>
+      </tr>
+      <tr class="stack"><td colspan="4" class="cell" style="padding:0 8px 12px;text-align:right;">
+        {% for name, url in o.links.items() %}
+        <a class="btn" href="{{ url }}" style="display:inline-block;background:#1570ef;color:#ffffff;text-decoration:none;border-radius:6px;padding:6px 10px;margin:2px;font-size:12px;">{{ name }}</a>
+        {% endfor %}
+      </td></tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:14px 24px 22px;font-size:12px;color:#667085;text-align:right;border-top:1px solid #e4e7ec;">
+    המחירים משתנים במהירות — אמתו לפני הזמנה. בשילוב 2 כרטיסים אין הגנת חיבור בין הטיסות.<br>
+    <a href="{{ base_url }}" style="color:#1570ef;">לפתיחת לוח הבקרה</a>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# cron חיצוני (Linux / macOS). הגדירו ENABLE_INTERNAL_SCHEDULER=false ב-.env אם משתמשים בזה.
+# הוספה: crontab -e   והדבקת השורות (עדכנו את הנתיב).
+CRON_TZ=Asia/Jerusalem
+30 8,18 * * * cd /path/to/flight-tracker && .venv/bin/python -m app.cli run-scheduled >> data/cron.log 2>&1

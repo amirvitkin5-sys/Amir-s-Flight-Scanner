@@ -1,0 +1,31 @@
+# אופציה בענן ללא שרת: GitHub Actions מריץ את הבדיקה פעמיים ביום.
+# שימו לב: מסד הנתונים (חיפושים + היסטוריית התראות) נשמר כ-cache בין ריצות.
+# הגדירו Secrets בריפו: SERPAPI_API_KEY, SMTP_USER, SMTP_PASSWORD, ALERT_EMAIL_TO וכו'.
+name: Flight deals check
+on:
+  schedule:
+    # GitHub עובד ב-UTC. מריצים גם בשעון חורף וגם בשעון קיץ; הקוד מזהה את חלון 08:30/18:30
+    # לפי שעון ישראל ומדלג על ריצה כפולה באותו חלון.
+    - cron: "30 5,6,15,16 * * *"
+  workflow_dispatch: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: flights-db-${{ github.run_id }}
+          restore-keys: flights-db-
+      - run: python -m app.cli run-scheduled
+        env:
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          DUFFEL_ACCESS_TOKEN: ${{ secrets.DUFFEL_ACCESS_TOKEN }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.SMTP_USER }}

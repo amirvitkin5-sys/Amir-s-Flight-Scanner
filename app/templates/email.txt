@@ -1,0 +1,16 @@
+{{ subject }}
+
+חיפוש: {{ search.name }}
+מסלול: {{ search.origin }} → {{ search.destinations | join(", ") }}
+תאריכים: {{ search.depart_date.strftime('%d/%m/%Y') }}{% if search.return_date %} – {{ search.return_date.strftime('%d/%m/%Y') }}{% endif %}{% if search.flex_days %} (±{{ search.flex_days }}){% endif %}
+בסיס ההשוואה: {% if summary.budget_label %}{{ summary.budget_label }}{% elif summary.reference %}ממוצע עונתי {{ fmt_money(summary.reference.amount_per_person, summary.reference.currency) }} לנוסע{% endif %}
+
+{% for o in offers %}
+#{{ loop.index }} {{ KIND_HE.get(o.kind, o.kind) }}{% if o.is_deal %} [דיל]{% endif %}{% if o.tags %} ({{ o.tags | join(", ") }}){% endif %}
+{% for leg in o.legs %}   {{ leg_summary(leg) }} — {{ leg.airlines | join(", ") }}
+{% endfor %}   כבודה: {{ o.baggage.note or "—" }}
+   מחיר: {{ fmt_money(o.price_total, o.currency) }} ({{ fmt_money(o.price_per_person, o.currency) }} לנוסע) — {{ o.compare_label }}
+{% for name, url in o.links.items() %}   {{ name }}: {{ url }}
+{% endfor %}
+{% endfor %}
+לוח הבקרה: {{ base_url }}
