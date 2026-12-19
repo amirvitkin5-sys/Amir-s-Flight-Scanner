@@ -7,13 +7,20 @@ if [[ ${CODESPACES:-} != true ]]; then
 fi
 
 # Start only in this workspace. Codespaces' private HTTPS port enforces access.
-# Do not reuse the public-host configuration, real providers or email settings.
-export FLIGHT_PROVIDERS=mock
+# Do not reuse the public-host configuration or email settings. A key is
+# injected by a repo-scoped Codespaces secret, never stored in this project.
 export ENABLE_INTERNAL_SCHEDULER=false
 export ENABLE_EMAIL_DELIVERY=false
 export SEED_DEFAULT_SEARCH=false
 export APP_PASSWORD= REQUIRE_PASSWORD=false
-export DATABASE_PATH="$PWD/data/codespace-demo.db"
+export MAX_API_CALLS_PER_PROVIDER_RUN=4
+if [[ -n ${SERPAPI_API_KEY:-} ]]; then
+  export FLIGHT_PROVIDERS=serpapi
+  export DATABASE_PATH="$PWD/data/codespace-live.db"
+else
+  export FLIGHT_PROVIDERS=mock
+  export DATABASE_PATH="$PWD/data/codespace-demo.db"
+fi
 export APP_BASE_URL="${CODESPACE_NAME:+https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}}"
 
 health() { curl --noproxy '*' --silent --fail --max-time 2 http://127.0.0.1:8000/healthz; }
